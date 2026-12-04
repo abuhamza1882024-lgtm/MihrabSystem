@@ -122,7 +122,7 @@ function view(session) {
       cancels: db.cancels,
       reminders: db.reminders.slice(0, 50),
       waAuto: auto(),
-      users: [],
+      users: db.users.filter(user => user.role == 'teacher').map(user => strip(user, 'h')),
       pay: {},
       audit: [],
       shared: {}
@@ -224,6 +224,17 @@ function merge(session, clientDb, restore) {
     db.shared = clientDb.shared || {};
     mergeAudit();
   } else if (session.role == 'hr') {
+    for (const user of clientDb.users || []) {
+      if (!user.p) continue;
+      const current = db.users.find(
+        existing =>
+          existing.u == user.u &&
+          existing.role == 'teacher' &&
+          existing.tid == user.tid
+      );
+      if (!current || String(user.p).length < 6) return 'Invalid password';
+      current.h = hash(String(user.p));
+    }
     db.slots = clientDb.slots;
     db.students = clientDb.students.map(student => {
       const current = db.students.find(existing => existing.id == student.id);
@@ -605,6 +616,7 @@ http
       }
 
       if (request.url == '/api/password' && request.method == 'POST') {
+        if (session.role == 'teacher') return send(response, 403, { error: 'Forbidden' });
         const user = db.users.find(current => current.u == session.u);
         if (!ok(data.old, user.h) || String(data.new || '').length < 6) {
           return send(response, 400, { error: 'Invalid' });

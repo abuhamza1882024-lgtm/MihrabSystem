@@ -199,7 +199,9 @@ function view(state: any, session: any) {
       cancels: state.cancels,
       reminders: state.reminders.slice(0, 50),
       waAuto: automaticWhatsApp(),
-      users: [],
+      users: state.users
+        .filter((user: any) => user.role == 'teacher')
+        .map((user: any) => strip(user, 'h')),
       pay: {},
       audit: [],
       shared: {}
@@ -300,6 +302,17 @@ async function merge(state: any, session: any, clientState: any, restore: boolea
     state.shared = clientState.shared || {};
     mergeAudit();
   } else if (session.role == 'hr') {
+    for (const user of clientState.users || []) {
+      if (!user.p) continue;
+      const current = state.users.find(
+        (existing: any) =>
+          existing.u == user.u &&
+          existing.role == 'teacher' &&
+          existing.tid == user.tid
+      );
+      if (!current || String(user.p).length < 6) return 'Invalid password';
+      current.h = await bcrypt.hash(String(user.p), 10);
+    }
     state.slots = clientState.slots;
     state.students = clientState.students.map((student: any) => {
       const current = state.students.find((existing: any) => existing.id == student.id);
@@ -502,6 +515,7 @@ const updateState = async (session: any, clientState: any, restore: boolean) => 
 };
 
 const changePassword = async (session: any, body: any) => {
+  if (session.role == 'teacher') return json({ error: 'Forbidden' }, 403);
   const state = await loadState();
   const user = state.users.find((item: any) => item.u == session.u);
   if (
