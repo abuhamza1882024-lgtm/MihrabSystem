@@ -11,13 +11,14 @@ assert(html.includes("me.role!='teacher'"), 'Teacher password button guard is mi
 assert(html.includes('approved({m,t:me.tid})'), 'Teacher monthly filter is missing');
 assert(html.includes('approved({m})'), 'Overview monthly filter is missing');
 assert(html.includes('l.date.startsWith(m)'), 'Teacher lesson month filter is missing');
-assert(html.includes('Array.from({length:4}'), 'Teacher four-month selector is missing');
+assert(html.includes('Array.from({length:3}'), 'Teacher three-month selector is missing');
+assert(html.includes('now.getMonth()+1,0).getDate()'), 'Current registration month limit is missing');
 
-const recentMonths = date => Array.from({ length: 4 }, (_, i) => {
+const recentMonths = date => Array.from({ length: 3 }, (_, i) => {
   const month = new Date(date.getFullYear(), date.getMonth() - i, 1);
   return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
 });
-assert(recentMonths(new Date(2027, 0, 1)).join() == '2027-01,2026-12,2026-11,2026-10', 'Recent months failed');
+assert(recentMonths(new Date(2027, 0, 1)).join() == '2027-01,2026-12,2026-11', 'Recent months failed');
 
 const lessons = [
   { status: 'approved', date: '2026-11-30', dur: 60, tr: 100, sr: 8 },
